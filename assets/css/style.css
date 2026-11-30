@@ -1,0 +1,438 @@
+/* ==========================================================================
+   Lasitha Jayaneththi Arachchige - Official Lyricist Portfolio CSS
+   Theme: Pure Obsidian Black & Acoustic Copper (#ea580c)
+   (Earthy Terracotta, Acoustic Timber & Human Studio Warmth)
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Noto+Serif+Sinhala:wght@300;400;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --bg-pure: #000000;
+  --bg-surface: #09090b;
+  --bg-card: rgba(18, 15, 13, 0.88);
+  --bg-card-hover: rgba(28, 22, 18, 0.96);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-accent: rgba(234, 88, 12, 0.45);
+  --accent: #ea580c;
+  --accent-hover: #c2410c;
+  --accent-glow: #f97316;
+  --accent-light: #fed7aa;
+  --accent-rgb: 234, 88, 12;
+  --text-main: #ffffff;
+  --text-muted: #a1a1aa;
+  --font-heading: 'Cinzel', serif;
+  --font-sinhala: 'Noto Serif Sinhala', serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+  --radial-glow: rgba(234, 88, 12, 0.08);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-pure);
+  color: var(--text-main);
+  overflow-x: hidden;
+  position: relative;
+  background-image: 
+    radial-gradient(circle at 18% 18%, rgba(234, 88, 12, 0.09) 0%, transparent 45%),
+    radial-gradient(circle at 82% 28%, rgba(234, 88, 12, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 50% 80%, rgba(234, 88, 12, 0.08) 0%, transparent 50%);
+  background-attachment: fixed;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+::-webkit-scrollbar-thumb {
+  background: #1f1b18;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* Canvas Background */
+#particles-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.55;
+}
+
+/* Preloader */
+#preloader {
+  position: fixed;
+  inset: 0;
+  background: #000000;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.8s ease;
+}
+
+#preloader.fade-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.quill-animation {
+  width: 90px;
+  height: 90px;
+  position: relative;
+  margin-bottom: 2rem;
+}
+
+.quill-icon {
+  font-size: 3.5rem;
+  color: var(--accent);
+  filter: drop-shadow(0 0 20px rgba(234, 88, 12, 0.65));
+  animation: writePen 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes writePen {
+  0% {
+    transform: rotate(-10deg) translate(-10px, 0);
+  }
+  50% {
+    transform: rotate(5deg) translate(8px, -5px);
+  }
+  100% {
+    transform: rotate(-15deg) translate(-5px, 8px);
+  }
+}
+
+.ink-wave {
+  width: 220px;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), #ffffff, var(--accent), transparent);
+  border-radius: 999px;
+  box-shadow: 0 0 12px rgba(234, 88, 12, 0.65);
+  animation: waveExpand 2s infinite ease-in-out;
+}
+
+@keyframes waveExpand {
+  0%, 100% {
+    width: 80px;
+    opacity: 0.4;
+  }
+  50% {
+    width: 240px;
+    opacity: 1;
+  }
+}
+
+/* Glassmorphism Containers - Pure Black Surface */
+.glass-panel {
+  background: var(--bg-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.25rem;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-panel:hover {
+  border-color: var(--border-accent);
+  background: var(--bg-card-hover);
+  box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.95), 0 0 20px -5px rgba(234, 88, 12, 0.25);
+}
+
+/* Typography styles */
+.font-cinzel {
+  font-family: var(--font-heading);
+}
+
+.font-sinhala {
+  font-family: var(--font-sinhala);
+}
+
+/* Two-Tone Gradient Text */
+.text-gradient-accent {
+  background: linear-gradient(135deg, #ffffff 0%, #fed7aa 35%, #ea580c 80%, #c2410c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Equalizer Bars */
+.equalizer-bar {
+  display: inline-block;
+  width: 3px;
+  background-color: var(--accent);
+  margin-right: 2px;
+  border-radius: 2px;
+  animation: equalize 1.2s ease-in-out infinite;
+  transition: background-color 0.3s ease;
+}
+
+.equalizer-bar:nth-child(1) { height: 16px; animation-delay: 0.1s; }
+.equalizer-bar:nth-child(2) { height: 26px; animation-delay: 0.3s; }
+.equalizer-bar:nth-child(3) { height: 12px; animation-delay: 0.15s; }
+.equalizer-bar:nth-child(4) { height: 20px; animation-delay: 0.4s; }
+.equalizer-bar:nth-child(5) { height: 8px;  animation-delay: 0.25s; }
+
+@keyframes equalize {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
+/* Discography Song Card */
+.song-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #0d0c0b;
+  border: 1px solid var(--border-subtle);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.song-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--border-accent);
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.95), 0 0 25px -5px rgba(234, 88, 12, 0.25);
+}
+
+.song-thumbnail-wrap {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+}
+
+.song-thumbnail-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.song-card:hover .song-thumbnail-wrap img {
+  transform: scale(1.08);
+}
+
+.play-badge-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.song-card:hover .play-badge-overlay {
+  opacity: 1;
+}
+
+.play-icon-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  box-shadow: 0 0 25px rgba(234, 88, 12, 0.7);
+  transform: scale(0.8);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+}
+
+.play-icon-btn:hover {
+  background: var(--accent-hover);
+}
+
+.song-card:hover .play-icon-btn {
+  transform: scale(1);
+}
+
+/* Category Filter Pills */
+.filter-btn {
+  padding: 0.6rem 1.4rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.filter-btn:hover {
+  color: #ffffff;
+  border-color: var(--border-accent);
+  background: rgba(234, 88, 12, 0.1);
+}
+
+.filter-btn.active {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 18px rgba(234, 88, 12, 0.4);
+}
+
+/* Lyrics Manuscript Presentation */
+.lyrics-paper-sheet {
+  background: #0d0c0b;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem;
+  position: relative;
+  box-shadow: 0 25px 60px -20px rgba(0, 0, 0, 0.95);
+}
+
+.lyrics-paper-sheet::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  border-top-left-radius: 1.5rem;
+  border-top-right-radius: 1.5rem;
+}
+
+/* Modal Styling */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.35s ease;
+  padding: 1rem;
+}
+
+.modal-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal-container {
+  width: 100%;
+  max-width: 900px;
+  background: #0a0908;
+  border: 1px solid var(--border-accent);
+  border-radius: 1.25rem;
+  overflow: hidden;
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.95), 0 0 35px rgba(234, 88, 12, 0.25);
+  transform: scale(0.92);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-backdrop.open .modal-container {
+  transform: scale(1);
+}
+
+/* Floating Ambient Music Pill */
+.ambient-bar {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 50;
+  background: rgba(18, 15, 13, 0.92);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border-accent);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(234, 88, 12, 0.2);
+  border-radius: 9999px;
+  padding: 0.6rem 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.ambient-bar:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.9), 0 0 25px rgba(234, 88, 12, 0.35);
+}
+
+/* Gallery image zoom */
+.gallery-item {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  cursor: pointer;
+  background: #0e0d0c;
+  border: 1px solid var(--border-subtle);
+}
+
+.gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gallery-item:hover img {
+  transform: scale(1.07);
+}
+
+.gallery-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.5rem;
+}
+
+.gallery-item:hover .gallery-overlay {
+  opacity: 1;
+}
+
+/* Acoustic Copper UI Elements */
+.bg-copper-accent {
+  background-color: var(--accent) !important;
+}
+.hover\:bg-copper-dark:hover {
+  background-color: var(--accent-hover) !important;
+}
+.text-copper-accent {
+  color: var(--accent) !important;
+}
+.border-copper-accent {
+  border-color: var(--border-accent) !important;
+}
+
+@media (max-width: 768px) {
+  .ambient-bar {
+    bottom: 16px;
+    right: 16px;
+    padding: 0.5rem 1rem;
+  }
+}
