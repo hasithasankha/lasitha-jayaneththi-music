@@ -1,571 +1,974 @@
-/**
- * Lasitha Jayaneththi Arachchige - Official Website JS Application
- * Strict Minimalist Luxury: Pure Black & Acoustic Copper (#ea580c)
- */
+// ==========================================================================
+//  Lasitha Jayaneththi Arachchige — Lyricist
+//  React 18 + Framer Motion (ES modules, no build step) + Lenis smooth scroll
+// ==========================================================================
+import React, { useState, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useTransform,
+  useSpring,
+  useMotionValue,
+  useMotionValueEvent,
+  useVelocity,
+  useAnimationFrame,
+  useInView,
+  animate,
+} from "framer-motion";
+import htm from "htm";
+import Lenis from "lenis";
+import {
+  LINKS, SONGS, FILTERS, MARQUEE, STATS, COLLABORATORS, PROCESS, SERVICES, THEME, AWARD,
+} from "./data.js";
 
-document.addEventListener('DOMContentLoaded', () => {
-  // 1. Preloader logic
-  const preloader = document.getElementById('preloader');
-  const loaderProgress = document.getElementById('loader-progress');
-  let progress = 0;
-  
-  const progressInterval = setInterval(() => {
-    progress += Math.floor(Math.random() * 20) + 10;
-    if (progress >= 100) {
-      progress = 100;
-      clearInterval(progressInterval);
-      if (loaderProgress) loaderProgress.innerText = '100%';
-      setTimeout(() => {
-        if (preloader) {
-          preloader.classList.add('fade-out');
-          setTimeout(() => preloader.style.display = 'none', 800);
-        }
-      }, 400);
-    } else {
-      if (loaderProgress) loaderProgress.innerText = progress + '%';
-    }
-  }, 70);
+const html = htm.bind(React.createElement);
+const EASE = [0.22, 1, 0.36, 1];
+const EASE_IO = [0.76, 0, 0.24, 1];
+const PHOTOS = ["images/opt/photo-1.jpg", "images/opt/photo-2.jpg", "images/opt/photo-3.jpg"];
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FINE_POINTER = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  // 2. Initialize Particle Canvas (Acoustic Copper & White Starlight)
-  initParticles();
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+window.scrollTo(0, 0);
 
-  // 3. Render Discography
-  initDiscography();
-
-  // 4. Render Signature Lyrics
-  initLyricsSpotlight();
-
-  // 5. Ambient Web Audio Synthesizer
-  initAmbientAudio();
-
-  // 6. Modal Player
-  initVideoModal();
-
-  // 7. Lightbox Gallery
-  initGalleryLightbox();
-
-  // 8. Mobile Navigation & Smooth Scroll
-  initNavigation();
-
-  // 9. Contact WhatsApp booking
-  initContactForm();
-});
-
-/* ==========================================================================
-   PARTICLE CANVAS (Acoustic Copper Motes & Starlight Silver)
-   ========================================================================== */
-function initParticles() {
-  const canvas = document.getElementById('particles-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  
-  let width, height;
-  let particles = [];
-  const particleCount = window.innerWidth < 768 ? 35 : 70;
-
-  const copperHex = '#ea580c';
-  const copperRgb = '234, 88, 12';
-
-  function resize() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
-  class Particle {
-    constructor() {
-      this.reset();
-    }
-    reset() {
-      this.x = Math.random() * width;
-      this.y = Math.random() * height;
-      this.size = Math.random() * 2 + 0.6;
-      this.speedX = (Math.random() - 0.5) * 0.35;
-      this.speedY = (Math.random() - 0.5) * 0.35;
-      this.alpha = Math.random() * 0.6 + 0.2;
-      this.isCopper = Math.random() > 0.45;
-    }
-    update() {
-      this.x += this.speedX;
-      this.y += this.speedY;
-
-      if (this.x < 0 || this.x > width || this.y < 0 || this.y > height) {
-        this.reset();
-      }
-    }
-    draw() {
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-      ctx.fillStyle = this.isCopper 
-        ? `rgba(${copperRgb}, ${this.alpha})`
-        : `rgba(255, 255, 255, ${this.alpha * 0.6})`;
-      ctx.shadowBlur = this.isCopper ? 8 : 2;
-      ctx.shadowColor = this.isCopper ? copperHex : '#ffffff';
-      ctx.fill();
-      ctx.shadowBlur = 0;
-    }
-  }
-
-  for (let i = 0; i < particleCount; i++) {
-    particles.push(new Particle());
-  }
-
-  function animate() {
-    ctx.clearRect(0, 0, width, height);
-    particles.forEach(p => {
-      p.update();
-      p.draw();
-    });
-    requestAnimationFrame(animate);
-  }
-  animate();
+/* ---------------------------------------------------------------- scroll */
+let lenis = null;
+function startLenis() {
+  if (REDUCED || lenis) return;
+  lenis = new Lenis({ duration: 1.15, smoothWheel: true, wheelMultiplier: 0.95 });
+  const raf = (t) => { lenis && lenis.raf(t); requestAnimationFrame(raf); };
+  requestAnimationFrame(raf);
+}
+function scrollToId(id) {
+  const el = id === "top" ? 0 : document.getElementById(id);
+  if (lenis) lenis.scrollTo(el, { offset: id === "top" ? 0 : -40, duration: 1.6 });
+  else if (el === 0) window.scrollTo({ top: 0, behavior: "smooth" });
+  else el && el.scrollIntoView({ behavior: "smooth" });
 }
 
-/* ==========================================================================
-   DISCOGRAPHY / SONGS GRID (All 46 Songs + Filter + Search)
-   ========================================================================== */
-function initDiscography() {
-  const songsContainer = document.getElementById('songs-grid');
-  const searchInput = document.getElementById('song-search');
-  const filterButtons = document.querySelectorAll('.filter-btn');
-  const loadMoreBtn = document.getElementById('load-more-btn');
-  const songCountDisplay = document.getElementById('song-count-display');
+/* ----------------------------------------------------------------- icons */
+const Icon = {
+  arrow: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>`,
+  down: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>`,
+  up: () => html`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg>`,
+  prev: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>`,
+  next: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>`,
+  play: () => html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z" /></svg>`,
+  star: () => html`<svg className="marquee__star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z" /></svg>`,
+  youtube: () => html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z" /></svg>`,
+  spotify: () => html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.5 17.3a.75.75 0 0 1-1 .25c-2.85-1.74-6.43-2.13-10.66-1.17a.75.75 0 1 1-.33-1.46c4.62-1.06 8.6-.6 11.74 1.33.36.22.47.69.25 1.05zm1.47-3.27a.94.94 0 0 1-1.29.31c-3.26-2-8.23-2.59-12.09-1.42a.94.94 0 1 1-.55-1.8c4.4-1.33 9.88-.68 13.62 1.62.44.27.58.85.31 1.29zm.13-3.4C15.18 8.3 8.73 8.08 5 9.21a1.13 1.13 0 1 1-.65-2.16c4.28-1.3 11.4-1.05 15.9 1.62a1.13 1.13 0 0 1-1.15 1.95z" /></svg>`,
+  mail: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></svg>`,
+  copy: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>`,
+  check: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>`,
+  facebook: () => html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.3v3.2h2.8V22h3.4z" /></svg>`,
+  instagram: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" /></svg>`,
+  listen: () => html`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"><path d="M4 24h4M12 16v16M18 10v28M24 18v12M30 6v36M36 14v20M42 22v4" /></svg>`,
+  eye: () => html`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M3 24s7.5-13 21-13 21 13 21 13-7.5 13-21 13S3 24 3 24z" /><circle cx="24" cy="24" r="6.5" /></svg>`,
+  pen: () => html`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"><path d="M30 6l12 12L18 42H6V30L30 6zM26 10l12 12" /></svg>`,
+  note: () => html`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M18 36V10l24-5v26" /><circle cx="12" cy="36" r="6" /><circle cx="36" cy="31" r="6" /></svg>`,
+};
+const STEP_ICONS = [Icon.listen, Icon.eye, Icon.pen, Icon.note];
 
-  if (!songsContainer || typeof SONGS_DATA === 'undefined') return;
+/* --------------------------------------------------------------- helpers */
+const wrap = (min, max, v) => { const r = max - min; return ((((v - min) % r) + r) % r) + min; };
 
-  let currentCategory = 'all';
-  let searchQuery = '';
-  let visibleCount = 12;
+// "text with *emphasis*" → nodes
+const rich = (s) => s.split("*").map((part, i) => (i % 2 ? html`<em key=${i}>${part}</em>` : part));
 
-  function filterSongs() {
-    return SONGS_DATA.filter(song => {
-      const matchesCategory = 
-        currentCategory === 'all' || 
-        (currentCategory === 'featured' && song.featured) ||
-        song.category === currentCategory;
+function Reveal({ children, delay = 0, y = 40, className, as = "div", ...rest }) {
+  const M = motion[as];
+  return html`<${M}
+    className=${className}
+    initial=${{ opacity: 0, y }}
+    whileInView=${{ opacity: 1, y: 0 }}
+    viewport=${{ once: true, margin: "0px 0px -12% 0px" }}
+    transition=${{ duration: 1.1, ease: EASE, delay }}
+    ...${rest}
+  >${children}<//>`;
+}
 
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch = 
-        !q ||
-        song.title.toLowerCase().includes(q) ||
-        song.cleanTitle.toLowerCase().includes(q) ||
-        song.artist.toLowerCase().includes(q) ||
-        song.channel.toLowerCase().includes(q);
+// Masked line-by-line headline reveal (observes parent so translated spans never stall)
+function Lines({ lines, className, as = "h2", delay = 0, stagger = 0.09 }) {
+  const Tag = as;
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, amount: 0.15 });
+  return html`<${Tag} ref=${ref} className=${className}>
+    ${lines.map((line, i) => html`
+      <span className="line-mask" key=${i}>
+        <${motion.span}
+          initial=${{ y: "108%" }}
+          animate=${inView ? { y: "0%" } : { y: "108%" }}
+          transition=${{ duration: 1.05, ease: EASE, delay: delay + i * stagger }}
+        >${line}<//>
+      </span>`)}
+  <//>`;
+}
 
-      return matchesCategory && matchesSearch;
+function Counter({ to, suffix }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    const c = animate(0, to, { duration: 2.2, ease: EASE, onUpdate: (x) => setV(Math.round(x)) });
+    return () => c.stop();
+  }, [inView, to]);
+  return html`<span ref=${ref}>${v}<sup>${suffix}</sup></span>`;
+}
+
+function SectionHead({ eyebrow, title, num, children }) {
+  return html`<div className="section-head">
+    <div>
+      <${Reveal} as="span" className="eyebrow" y=${16}>${eyebrow}<//>
+      <div style=${{ height: "1.4rem" }} />
+      <${Lines} className="section-title" lines=${title} />
+    </div>
+    ${children || (num && html`<${Reveal} className="section-num" delay=${0.2}>${num}<//>`)}
+  </div>`;
+}
+
+/* ------------------------------------------------------------- preloader */
+function Preloader({ onDone }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const img = new Image();
+    img.src = PHOTOS[0];
+    const c = animate(0, 100, {
+      duration: REDUCED ? 0.3 : 2.1,
+      ease: [0.65, 0, 0.35, 1],
+      onUpdate: (v) => setN(Math.round(v)),
+      onComplete: () => {
+        const finish = () => setTimeout(onDone, 200);
+        img.complete ? finish() : (img.onload = img.onerror = finish);
+      },
     });
-  }
+    return () => c.stop();
+  }, []);
 
-  function render() {
-    const filtered = filterSongs();
-    const toShow = filtered.slice(0, visibleCount);
+  return html`<${motion.div}
+    className="preloader"
+    exit=${{ clipPath: "inset(0 0 100% 0)", transition: { duration: 1.1, ease: EASE_IO } }}
+    style=${{ clipPath: "inset(0 0 0% 0)" }}
+  >
+    <div className="preloader__inner">
+      <div className="preloader__name">
+        <span className="line-mask"><${motion.span} initial=${{ y: "110%" }} animate=${{ y: 0 }} transition=${{ duration: 1, ease: EASE, delay: 0.1 }}>Lasitha <em>Jayaneththi</em><//></span>
+      </div>
+      <${motion.div} className="eyebrow" style=${{ marginTop: "1.2rem", justifyContent: "center" }} initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} transition=${{ delay: 0.5, duration: 0.8 }}>Lyricist<//>
+      <div className="preloader__bar"><span style=${{ transform: `scaleX(${n / 100})` }} /></div>
+    </div>
+    <div className="preloader__si">${THEME.si}</div>
+    <div className="preloader__count">${String(n).padStart(3, "0")}</div>
+  <//>`;
+}
 
-    if (songCountDisplay) {
-      songCountDisplay.innerText = `Showing ${toShow.length} of ${filtered.length} songs`;
-    }
+/* ---------------------------------------------------------------- cursor */
+function Cursor() {
+  const x = useMotionValue(-100);
+  const y = useMotionValue(-100);
+  const sx = useSpring(x, { stiffness: 600, damping: 42, mass: 0.35 });
+  const sy = useSpring(y, { stiffness: 600, damping: 42, mass: 0.35 });
+  const [label, setLabel] = useState("");
+  const [hover, setHover] = useState(false);
 
-    if (filtered.length === 0) {
-      songsContainer.innerHTML = `
-        <div class="col-span-full py-16 text-center text-zinc-400">
-          <i data-lucide="music" class="w-12 h-12 mx-auto mb-3 opacity-30 text-orange-500"></i>
-          <p class="text-lg font-medium text-white">No songs found matching "${searchQuery}"</p>
-          <p class="text-sm text-zinc-500 mt-1">Try another keyword or select "All Hits"</p>
+  useEffect(() => {
+    const move = (e) => {
+      x.set(e.clientX); y.set(e.clientY);
+      const t = e.target instanceof Element ? e.target : null;
+      const lab = t && t.closest("[data-cursor]");
+      setLabel(lab ? lab.getAttribute("data-cursor") : "");
+      setHover(!!(t && t.closest("a, button, input, textarea, select, label")));
+    };
+    window.addEventListener("mousemove", move, { passive: true });
+    return () => window.removeEventListener("mousemove", move);
+  }, []);
+
+  const size = label ? 84 : hover ? 46 : 10;
+  return html`<${motion.div} className="cursor" style=${{ x: sx, y: sy }}>
+    <${motion.div}
+      className="cursor__dot"
+      animate=${{ width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2 }}
+      transition=${{ duration: 0.45, ease: EASE }}
+    >
+      <${AnimatePresence}>
+        ${label && html`<${motion.span} key=${label} className="cursor__label" initial=${{ opacity: 0, scale: 0.6 }} animate=${{ opacity: 1, scale: 1 }} exit=${{ opacity: 0 }}>${label}<//>`}
+      <//>
+    <//>
+  <//>`;
+}
+
+/* ------------------------------------------------------------------- nav */
+const NAV = [
+  { id: "about", label: "About", n: "01" },
+  { id: "works", label: "Works", n: "02" },
+  { id: "process", label: "Craft", n: "03" },
+  { id: "listen", label: "Listen", n: "04" },
+  { id: "contact", label: "Contact", n: "06" },
+];
+
+function Nav({ ready }) {
+  const { scrollY } = useScroll();
+  const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState("");
+
+  useMotionValueEvent(scrollY, "change", (v) => {
+    const prev = scrollY.getPrevious() || 0;
+    setScrolled(v > 40);
+    setHidden(v > prev && v > 500);
+  });
+
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    NAV.forEach(({ id }) => { const el = document.getElementById(id); el && io.observe(el); });
+    return () => io.disconnect();
+  }, [ready]);
+
+  useEffect(() => {
+    if (!lenis) return;
+    open ? lenis.stop() : lenis.start();
+  }, [open]);
+
+  const go = (id) => (e) => { e.preventDefault(); setOpen(false); setTimeout(() => scrollToId(id), open ? 450 : 0); };
+
+  return html`
+    <${motion.header}
+      className=${"nav" + (scrolled && !open ? " is-scrolled" : "")}
+      initial=${{ y: -100 }}
+      animate=${{ y: ready && (!hidden || open) ? 0 : -100 }}
+      transition=${{ duration: 0.8, ease: EASE, delay: ready && !scrolled ? 0.9 : 0 }}
+    >
+      <div className="container nav__inner">
+        <a href="#top" className="brand" onClick=${go("top")} aria-label="Home">
+          <span className="brand__mark">L</span>
+          <span className="brand__text">
+            <span className="brand__name" style=${{ display: "block" }}>Lasitha Jayaneththi</span>
+            <span className="brand__role">Lyricist</span>
+          </span>
+        </a>
+        <ul className="nav__links">
+          ${NAV.map((l) => html`<li key=${l.id}><a href=${"#" + l.id} onClick=${go(l.id)} className=${"nav__link" + (active === l.id ? " is-active" : "")}>${l.label}</a></li>`)}
+        </ul>
+        <div className="nav__cta">
+          <a className="btn" href="#contact" onClick=${go("contact")}>Work together <${Icon.arrow} /></a>
+          <button className=${"burger" + (open ? " is-open" : "")} onClick=${() => setOpen(!open)} aria-label="Menu" aria-expanded=${open}><span /><span /></button>
         </div>
-      `;
-      lucide.createIcons();
-      if (loadMoreBtn) loadMoreBtn.style.display = 'none';
-      return;
-    }
+      </div>
+    <//>
+    <${AnimatePresence}>
+      ${open && html`<${motion.nav}
+        key="mm"
+        className="mobile-menu"
+        initial=${{ clipPath: "inset(0 0 100% 0)" }}
+        animate=${{ clipPath: "inset(0 0 0% 0)" }}
+        exit=${{ clipPath: "inset(0 0 100% 0)" }}
+        transition=${{ duration: 0.8, ease: EASE_IO }}
+      >
+        <ul>
+          ${NAV.map((l, i) => html`<li key=${l.id}>
+            <${motion.a} href=${"#" + l.id} onClick=${go(l.id)}
+              initial=${{ y: "100%" }} animate=${{ y: 0 }} exit=${{ y: "100%" }}
+              transition=${{ duration: 0.8, ease: EASE, delay: 0.25 + i * 0.06 }}
+            >${l.label} <small>${l.n}</small><//>
+          </li>`)}
+        </ul>
+        <${motion.div} className="mobile-menu__foot" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} transition=${{ delay: 0.6 }}>
+          <a href=${LINKS.facebook} target="_blank" rel="noopener">Facebook</a>
+          <a href=${LINKS.instagram} target="_blank" rel="noopener">Instagram</a>
+          <a href=${LINKS.youtube} target="_blank" rel="noopener">YouTube</a>
+          <a href=${LINKS.spotify} target="_blank" rel="noopener">Spotify</a>
+        <//>
+      <//>`}
+    <//>`;
+}
 
-    songsContainer.innerHTML = toShow.map(song => `
-      <div class="song-card group" data-id="${song.id}">
-        <div class="song-thumbnail-wrap">
-          <img src="${song.thumbnail}" alt="${song.cleanTitle}" loading="lazy" />
-          <div class="play-badge-overlay">
-            <button class="play-icon-btn" onclick="openVideoModal('${song.id}', '${encodeURIComponent(song.cleanTitle)}', '${encodeURIComponent(song.artist)}')">
-              <i data-lucide="play" class="w-6 h-6 fill-current"></i>
-            </button>
-          </div>
-          <div class="absolute top-2.5 left-2.5 bg-black/80 backdrop-blur-md px-2.5 py-0.5 rounded-full text-xs font-semibold text-orange-300 border border-orange-500/30 flex items-center gap-1.5">
-            <i data-lucide="pen-tool" class="w-3 h-3 text-orange-400"></i>
-            <span>Lyrics by Lasitha</span>
-          </div>
-          <div class="absolute bottom-2.5 right-2.5 bg-black/85 backdrop-blur-md px-2 py-0.5 rounded text-xs font-mono text-zinc-300">
-            ${song.duration}
-          </div>
+/* ------------------------------------------------------------------ hero */
+function Chars({ text, ready, delay = 0 }) {
+  return [...text].map((c, i) => html`<${motion.span}
+    key=${i}
+    className="hero__char"
+    initial=${{ y: "115%" }}
+    animate=${ready ? { y: "0%" } : { y: "115%" }}
+    transition=${{ duration: 1.25, ease: EASE, delay: delay + i * 0.035 }}
+  >${c}<//>`);
+}
+
+function Hero({ ready }) {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
+  const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "-30%"]);
+  const fade = useTransform(scrollYProgress, [0, 0.65], [1, 0]);
+  const fadeIn = (d) => ({
+    initial: { opacity: 0, y: 24 },
+    animate: ready ? { opacity: 1, y: 0 } : {},
+    transition: { duration: 1.1, ease: EASE, delay: d },
+  });
+
+  return html`<section className="hero" id="top" ref=${ref}>
+    <${motion.div} className="hero__media" style=${{ y: imgY }}>
+      <${motion.img}
+        src=${PHOTOS[0]}
+        alt="Lasitha Jayaneththi Arachchige at the microphone"
+        initial=${{ scale: 1.25, opacity: 0 }}
+        animate=${ready ? { scale: 1, opacity: 1 } : {}}
+        transition=${{ duration: 2.4, ease: EASE }}
+      />
+    <//>
+    <div className="hero__shade" />
+
+    <${motion.div} className="hero__side" ...${fadeIn(1.6)}>Words · Melody · Memory<//>
+
+    <${motion.div} className="hero__content" style=${{ y: contentY, opacity: fade }}>
+      <div className="container">
+        <div className="hero__top">
+          <${motion.span} className="eyebrow" ...${fadeIn(0.5)}>Sinhala Song Lyricist<//>
+          <${motion.span} className="hero__si" ...${fadeIn(0.65)}>ගීත පද රචක<//>
+          <${motion.a} href="#award" className="hero__award" onClick=${(e) => { e.preventDefault(); scrollToId("award"); }} ...${fadeIn(0.8)}>
+            <${Icon.star} /> ${AWARD.title} · ${AWARD.event} ${AWARD.year}
+          <//>
         </div>
-        <div class="p-5 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="text-xs font-medium text-orange-400 tracking-wide uppercase px-2 py-0.5 rounded bg-orange-500/10 border border-orange-500/20">
-                ${song.category}
-              </span>
-              ${song.featured ? '<span class="text-xs text-orange-400 font-bold flex items-center gap-1"><i data-lucide="award" class="w-3.5 h-3.5 text-orange-400"></i> Hit</span>' : ''}
-            </div>
-            <h3 class="text-base font-bold text-white group-hover:text-orange-400 transition-colors line-clamp-1">
-              ${song.cleanTitle}
-            </h3>
-            <p class="text-sm text-zinc-400 mt-1 line-clamp-1 flex items-center gap-1.5">
-              <i data-lucide="mic-2" class="w-3.5 h-3.5 text-zinc-500"></i>
-              ${song.artist}
-            </p>
-          </div>
 
-          <div class="mt-4 pt-3 border-t border-white/5 flex items-center justify-between">
-            <span class="text-xs text-zinc-400 flex items-center gap-1">
-              <i data-lucide="youtube" class="w-3.5 h-3.5 text-orange-500"></i>
-              ${song.channel}
-            </span>
-            <button 
-              onclick="openVideoModal('${song.id}', '${encodeURIComponent(song.cleanTitle)}', '${encodeURIComponent(song.artist)}')"
-              class="text-xs font-semibold text-orange-400 hover:text-orange-300 flex items-center gap-1 group/btn"
-            >
-              Watch Video
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-1"></i>
-            </button>
+        <h1 className="hero__title" aria-label="Lasitha Jayaneththi Arachchige">
+          <span className="row"><${Chars} text="Lasitha" ready=${ready} delay=${0.35} /></span>
+          <span className="row row--indent"><em><${Chars} text="Jayaneththi" ready=${ready} delay=${0.55} /></em></span>
+          <span className="row"><${Chars} text="Arachchige" ready=${ready} delay=${0.75} /></span>
+        </h1>
+
+        <${motion.div}
+          className="hero__bottom"
+          initial=${{ opacity: 0 }}
+          animate=${ready ? { opacity: 1 } : {}}
+          transition=${{ duration: 1, delay: 1.2 }}
+        >
+          <${motion.blockquote} className="hero__theme" ...${fadeIn(1.25)}>
+            <p className="hero__theme-si">“${THEME.si}”</p>
+            <p className="hero__theme-en">${THEME.en}</p>
+          <//>
+          <${motion.div} className="hero__actions" ...${fadeIn(1.4)}>
+            <a className="btn btn--solid" href="#works" onClick=${(e) => { e.preventDefault(); scrollToId("works"); }}>Explore works <${Icon.arrow} /></a>
+            <a className="btn" href=${LINKS.spotify} target="_blank" rel="noopener">Listen on Spotify <${Icon.arrow} /></a>
+          <//>
+          <${motion.button} className="scroll-cue" onClick=${() => scrollToId("about")} ...${fadeIn(1.6)}>
+            Scroll<span className="scroll-cue__line" />
+          <//>
+        <//>
+      </div>
+    <//>
+  </section>`;
+}
+
+/* --------------------------------------------------------------- marquee */
+function Marquee({ items, base = -2.2 }) {
+  const baseX = useMotionValue(0);
+  const { scrollY } = useScroll();
+  const velocity = useVelocity(scrollY);
+  const smooth = useSpring(velocity, { damping: 50, stiffness: 400 });
+  const factor = useTransform(smooth, [0, 1000], [0, 4], { clamp: false });
+  const dir = useRef(1);
+  const x = useTransform(baseX, (v) => `${wrap(-50, 0, v)}%`);
+
+  useAnimationFrame((_, delta) => {
+    if (REDUCED) return;
+    let by = dir.current * base * (delta / 1000);
+    const f = factor.get();
+    if (f < 0) dir.current = -1; else if (f > 0) dir.current = 1;
+    by += dir.current * by * f;
+    baseX.set(baseX.get() + by);
+  });
+
+  const row = items.map((t, i) => html`<span className="marquee__item" key=${i}>${t}<${Icon.star} /></span>`);
+  return html`<div className="marquee" aria-hidden="true">
+    <${motion.div} className="marquee__track" style=${{ x }}>${row}${row.map((r, i) => React.cloneElement(r, { key: "b" + i }))}<//>
+  </div>`;
+}
+
+/* ----------------------------------------------------------------- award */
+function Award() {
+  return html`<section className="award" id="award">
+    <div className="container">
+      <${Reveal} className="award__card">
+        <div className="award__left">
+          <span className="eyebrow">Recognition · ${AWARD.year}</span>
+          <h2 className="award__title">
+            ${AWARD.title}
+            <span className="award__si">${AWARD.si}</span>
+          </h2>
+        </div>
+        <div className="award__right">
+          <div className="award__event">${AWARD.event}</div>
+          <div className="award__year">${AWARD.year}</div>
+        </div>
+      <//>
+    </div>
+  </section>`;
+}
+
+/* ----------------------------------------------------------------- about */
+function About() {
+  const fig = useRef(null);
+  const { scrollYProgress } = useScroll({ target: fig, offset: ["start end", "end start"] });
+  const imgY = useTransform(scrollYProgress, [0, 1], ["-12%", "4%"]);
+  const clip = useTransform(scrollYProgress, [0, 0.35], ["inset(18% 10% 18% 10%)", "inset(0% 0% 0% 0%)"]);
+
+  return html`<section className="section about" id="about">
+    <div className="container">
+      <div className="about__grid">
+        <div className="about__figure" ref=${fig}>
+          <${motion.div} className="about__frame" style=${{ clipPath: clip }}>
+            <${motion.img} src=${PHOTOS[2]} alt="Lasitha writing lyrics by hand" style=${{ y: imgY }} loading="lazy" />
+            <div className="about__badge"><span>pen & paper, always.</span></div>
+          <//>
+          <div className="about__caption"><span>Portrait</span><span>Sri Lanka</span></div>
+        </div>
+
+        <div>
+          <${Reveal} as="span" className="eyebrow" y=${16}>About — 01<//>
+          <${Lines}
+            as="p"
+            className="about__statement"
+            lines=${[
+              html`A lyricist who turns`,
+              html`<em>quiet feelings</em> into lines`,
+              html`a whole island sings.`,
+            ]}
+          />
+          <div className="about__body">
+            <${Reveal}>
+              <p>Lasitha Jayaneththi Arachchige is an award-winning Sri Lankan lyricist, writer and music artist — named <strong>Best Lyricist of the Year</strong> at the Iconic Awards 2026. His words live inside some of today's most-loved Sinhala songs, from Trip Eka Pandarin and Aaley Mal to Kiri Kiri Bola and Ko Mage Napura.</p>
+            <//>
+            <${Reveal} delay=${0.12}>
+              <p>Working with composers such as Dilshan L Silva and voices like Kanchana Anuradhi, Dimanka Wellalage, Hana Safa and Dinuli Damsandi, his writing moves between love ballads, playful pop, festive songs and devotional verse. He has also contributed to the music of the film Kambili (2024).</p>
+              <p>For him, a lyric is never just words. It is a feeling, written to be sung.</p>
+            <//>
+          </div>
+          <${Reveal} className="about__si" delay=${0.1}>
+            “${THEME.si}”
+            <small>— Lasitha Jayaneththi Arachchige</small>
+          <//>
+
+          <div className="stats">
+            ${STATS.map((s, i) => html`<${Reveal} className="stat" key=${i} delay=${i * 0.08}>
+              <div className="stat__num"><${Counter} to=${s.value} suffix=${s.suffix} /></div>
+              <div className="stat__label">${s.label}</div>
+            <//>`)}
           </div>
         </div>
       </div>
-    `).join('');
-
-    lucide.createIcons();
-
-    if (loadMoreBtn) {
-      if (visibleCount >= filtered.length) {
-        loadMoreBtn.style.display = 'none';
-      } else {
-        loadMoreBtn.style.display = 'inline-flex';
-        loadMoreBtn.innerText = `Load More Songs (${filtered.length - visibleCount} Remaining)`;
-      }
-    }
-  }
-
-  // Filter click handlers
-  filterButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      filterButtons.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentCategory = btn.getAttribute('data-category');
-      visibleCount = 12;
-      render();
-    });
-  });
-
-  // Search input handler
-  if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-      searchQuery = e.target.value;
-      visibleCount = 12;
-      render();
-    });
-  }
-
-  // Load more button
-  if (loadMoreBtn) {
-    loadMoreBtn.addEventListener('click', () => {
-      visibleCount += 12;
-      render();
-    });
-  }
-
-  // Initial render
-  render();
+    </div>
+  </section>`;
 }
 
-/* ==========================================================================
-   SIGNATURE LYRICS SPOTLIGHT (Poetry & Translation)
-   ========================================================================== */
-function initLyricsSpotlight() {
-  const tabsContainer = document.getElementById('lyrics-tabs');
-  const songTitleEl = document.getElementById('lyrics-song-title');
-  const artistEl = document.getElementById('lyrics-artist');
-  const versesEl = document.getElementById('lyrics-verses');
-  const meaningEl = document.getElementById('lyrics-meaning');
-  const tagEl = document.getElementById('lyrics-tag');
-  const playBtn = document.getElementById('lyrics-watch-btn');
+/* ----------------------------------------------------------------- works */
+const WorkRow = React.forwardRef(function WorkRow({ song, index, onEnter }, ref) {
+  return html`<${motion.li}
+    ref=${ref}
+    layout
+    className="work"
+    initial=${{ opacity: 0, y: 30 }}
+    animate=${{ opacity: 1, y: 0 }}
+    exit=${{ opacity: 0, y: -10, transition: { duration: 0.25 } }}
+    transition=${{ duration: 0.7, ease: EASE, delay: Math.min(index, 8) * 0.04, layout: { duration: 0.6, ease: EASE } }}
+  >
+    <${motion.div} initial="rest" animate="rest" whileHover="hover" onMouseEnter=${() => onEnter(song)} data-cursor="Listen">
+      <${motion.div} className="work__fill" variants=${{ rest: { scaleY: 0 }, hover: { scaleY: 1 } }} transition=${{ duration: 0.55, ease: EASE }} />
+      <a className="work__link" href=${song.url} target="_blank" rel="noopener">
+        <span className="work__idx">${String(index + 1).padStart(2, "0")}</span>
+        <${motion.span} className="work__title" variants=${{ rest: { x: 0 }, hover: { x: 14 } }} transition=${{ duration: 0.55, ease: EASE }}>
+          ${song.title}
+          ${song.si && html`<span className="work__title-si">${song.si}</span>`}
+        <//>
+        <span className="work__artist"><small>${song.label || "Voice"}</small>${song.artist}</span>
+        <span className="work__tag">${song.tag}</span>
+        <span className="work__arrow"><${Icon.arrow} /></span>
+      </a>
+    <//>
+  <//>`;
+});
 
-  if (!tabsContainer || typeof SIGNATURE_LYRICS === 'undefined' || SIGNATURE_LYRICS.length === 0) return;
+function Works() {
+  const [filter, setFilter] = useState("All");
+  const [active, setActive] = useState(null);
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const x = useSpring(mx, { stiffness: 220, damping: 26 });
+  const y = useSpring(my, { stiffness: 220, damping: 26 });
+  const rotate = useTransform(useVelocity(x), [-1500, 1500], [-10, 10], { clamp: true });
 
-  let activeIndex = 0;
+  const list = filter === "All" ? SONGS : SONGS.filter((s) => s.tag === filter);
+  const onMove = (e) => { mx.set(e.clientX + 30); my.set(e.clientY - 100); };
 
-  function renderTabs() {
-    tabsContainer.innerHTML = SIGNATURE_LYRICS.map((item, index) => `
-      <button 
-        class="text-left w-full p-3.5 rounded-xl transition-all flex items-center justify-between border ${
-          index === activeIndex 
-            ? 'bg-orange-950/40 border-orange-500/60 text-orange-300 shadow-lg shadow-orange-950/30' 
-            : 'bg-white/[0.02] border-white/5 text-zinc-400 hover:bg-white/5 hover:text-white'
-        }"
-        onclick="selectLyricsIndex(${index})"
+  return html`<section className="section works" id="works">
+    <div className="container">
+      <${SectionHead} eyebrow="Selected Works — 02" title=${[html`Songs`, html`<em>written</em>`]}>
+        <${Reveal} className="works__filters" delay=${0.2}>
+          ${FILTERS.map((f) => html`<button key=${f} className=${"chip" + (filter === f ? " is-active" : "")} onClick=${() => setFilter(f)}>
+            ${filter === f && html`<${motion.span} layoutId="chipbg" className="chip__bg" transition=${{ type: "spring", stiffness: 380, damping: 32 }} />`}
+            <span>${f}</span>
+          </button>`)}
+        <//>
+      <//>
+
+      <ul className="works__list" onMouseMove=${onMove} onMouseLeave=${() => setActive(null)}>
+        <${AnimatePresence} mode="popLayout" initial=${false}>
+          ${list.map((s, i) => html`<${WorkRow} key=${s.id} song=${s} index=${i} onEnter=${setActive} />`)}
+        <//>
+      </ul>
+
+      <${Reveal} className="works__foot">
+        <span>A selection from a growing catalogue of Sinhala songs.</span>
+        <a className="btn" href=${LINKS.youtube} target="_blank" rel="noopener">Full catalogue on YouTube <${Icon.arrow} /></a>
+      <//>
+    </div>
+
+    ${FINE_POINTER && html`<${AnimatePresence}>
+      ${active && html`<${motion.div}
+        key="preview"
+        className="works__preview"
+        style=${{ x, y, rotate }}
+        initial=${{ opacity: 0, scale: 0.6 }}
+        animate=${{ opacity: 1, scale: 1 }}
+        exit=${{ opacity: 0, scale: 0.6 }}
+        transition=${{ duration: 0.4, ease: EASE }}
       >
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
-            index === activeIndex ? 'bg-orange-600 text-white' : 'bg-white/10 text-zinc-400'
-          }">
-            0${index + 1}
+        ${PHOTOS.map((p, i) => html`<${motion.img} key=${p} src=${p} alt="" style=${{ position: "absolute", inset: 0 }}
+          animate=${{ opacity: active.id % 3 === i ? 1 : 0, scale: active.id % 3 === i ? 1 : 1.15 }}
+          transition=${{ duration: 0.5, ease: EASE }} />`)}
+        <div className="works__preview-label">${active.artist === "Single" ? active.tag : active.artist}</div>
+      <//>`}
+    <//>`}
+  </section>`;
+}
+
+/* ------------------------------------------------------------- manifesto */
+const MANIFESTO_SI = "Lyrics කියන්නේ වචන නෙමෙයි *හැගීම්* *වලට*";
+
+function Word({ word, progress, range }) {
+  const opacity = useTransform(progress, range, [0.12, 1]);
+  const y = useTransform(progress, range, [10, 0]);
+  const em = word.startsWith("*");
+  return html`<${motion.span} className=${"manifesto__word" + (em ? " is-em" : "")} style=${{ opacity, y }}>${word.replace(/\*/g, "")}<//>`;
+}
+
+function Manifesto() {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const words = MANIFESTO_SI.split(" ");
+  const bgScale = useTransform(scrollYProgress, [0, 1], [0.8, 1.3]);
+  const subOpacity = useTransform(scrollYProgress, [0.65, 0.9], [0.25, 1]);
+  return html`<section className="manifesto" ref=${ref}>
+    <div className="manifesto__sticky">
+      <${motion.div} className="manifesto__bg" style=${{ scale: bgScale }} />
+      <div className="container">
+        <${Reveal} as="span" className="eyebrow" y=${16}>Signature Theme<//>
+        <div style=${{ height: "2rem" }} />
+        <p className="manifesto__text manifesto__text--si">
+          ${words.map((w, i) => {
+            const start = 0.08 + (i / words.length) * 0.65;
+            return html`<${Word} key=${i} word=${w} progress=${scrollYProgress} range=${[start, start + 0.65 / words.length + 0.04]} />`;
+          })}
+        </p>
+        <${motion.div} className="manifesto__meta" style=${{ opacity: subOpacity }}>
+          <span className="manifesto__en">“${THEME.en}”</span>
+          <span className="manifesto__by">— Lasitha Jayaneththi Arachchige</span>
+        <//>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* --------------------------------------------------------------- process */
+function Process() {
+  return html`<section className="section process" id="process">
+    <div className="container">
+      <${SectionHead} eyebrow="The Craft — 03" title=${[html`From silence`, html`<em>to song</em>`]} num="Four movements" />
+      <div className="process__grid">
+        ${PROCESS.map((p, i) => {
+          const I = STEP_ICONS[i];
+          return html`<${Reveal} className="step" key=${i} delay=${i * 0.1}>
+            <div className="step__glow" />
+            <span className="step__num">${["i.", "ii.", "iii.", "iv."][i]}</span>
+            <span className="step__icon"><${I} /></span>
+            <span className="step__si">${p.si}</span>
+            <h3 className="step__title">${p.title}</h3>
+            <p className="step__text">${p.text}</p>
+          <//>`;
+        })}
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ---------------------------------------------------------------- studio */
+function Studio() {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const scale = useTransform(scrollYProgress, [0, 1], [1.25, 1]);
+  const y = useTransform(scrollYProgress, [0, 1], ["-8%", "8%"]);
+  return html`<section className="studio" ref=${ref}>
+    <${motion.div} className="studio__media" style=${{ scale, y }}>
+      <img src=${PHOTOS[1]} alt="Lasitha at his writing desk in the studio" loading="lazy" />
+    <//>
+    <div className="studio__shade" />
+    <div className="studio__content">
+      <div className="container">
+        <blockquote className="studio__quote">
+          <${Lines} as="span" lines=${[html`“Every melody`, html`is waiting for`, html`its words.”`]} />
+          <${Reveal} as="span" className="studio__cite" delay=${0.4}>— At the writing desk<//>
+        </blockquote>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ---------------------------------------------------------------- listen */
+function Listen() {
+  return html`<section className="section listen" id="listen">
+    <div className="container">
+      <${SectionHead} eyebrow="Listen — 04" title=${[html`Hear the`, html`<em>words</em>`]} num="Spotify · YouTube" />
+      <div className="listen__grid">
+        <${Reveal} className="platform">
+          <div className="platform__head">
+            <div className="platform__name"><${Icon.spotify} /> Spotify</div>
+            <a className="btn" href=${LINKS.spotify} target="_blank" rel="noopener">Follow <${Icon.arrow} /></a>
           </div>
-          <div>
-            <div class="font-bold text-sm text-white">${item.song}</div>
-            <div class="text-xs text-zinc-400">${item.artist}</div>
+          <div className="platform__embed">
+            <iframe
+              title="Lasitha Jayaneththi Arachchige on Spotify"
+              src=${LINKS.spotifyEmbed}
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+            ></iframe>
           </div>
-        </div>
-        <i data-lucide="feather" class="w-4 h-4 ${index === activeIndex ? 'text-orange-400' : 'text-zinc-600'}"></i>
-      </button>
-    `).join('');
+          <span className="platform__handle">Artist profile · Stream the catalogue</span>
+        <//>
 
-    lucide.createIcons();
-  }
-
-  window.selectLyricsIndex = function(index) {
-    activeIndex = index;
-    renderTabs();
-    updateLyricsDisplay();
-  };
-
-  function updateLyricsDisplay() {
-    const item = SIGNATURE_LYRICS[activeIndex];
-    if (!item) return;
-
-    if (songTitleEl) songTitleEl.innerText = item.song;
-    if (artistEl) artistEl.innerText = `Sung by ${item.artist} • Written by Lasitha Jayaneththi`;
-    if (tagEl) tagEl.innerText = item.tag;
-    if (meaningEl) meaningEl.innerText = item.meaning;
-
-    if (versesEl) {
-      versesEl.innerHTML = item.sinhalaLyrics.map(line => {
-        if (!line) return '<div class="h-4"></div>';
-        return `<p class="font-sinhala text-base md:text-lg leading-relaxed text-zinc-100 font-medium">${line}</p>`;
-      }).join('');
-    }
-
-    if (playBtn) {
-      playBtn.onclick = () => openVideoModal(item.id, encodeURIComponent(item.song), encodeURIComponent(item.artist));
-    }
-  }
-
-  renderTabs();
-  updateLyricsDisplay();
+        <${Reveal} className="platform" delay=${0.12}>
+          <div className="platform__head">
+            <div className="platform__name"><${Icon.youtube} /> YouTube</div>
+            <a className="btn" href=${LINKS.youtube + "?sub_confirmation=1"} target="_blank" rel="noopener">Subscribe <${Icon.arrow} /></a>
+          </div>
+          <a className="yt-card" href=${LINKS.youtube} target="_blank" rel="noopener" data-cursor="Watch">
+            <img src=${PHOTOS[0]} alt="" loading="lazy" />
+            <span className="yt-card__play">
+              <${motion.span} className="yt-card__ring" animate=${{ scale: [1, 1.35], opacity: [0.8, 0] }} transition=${{ duration: 2, repeat: Infinity, ease: "easeOut" }} />
+              <${Icon.play} />
+            </span>
+            <span className="yt-card__text">
+              <strong>Official channel</strong>
+              <span>@Lasitha_Jayaneththi_Arachchige</span>
+            </span>
+          </a>
+          <span className="platform__handle">Lyric videos, releases & behind the words</span>
+        <//>
+      </div>
+    </div>
+  </section>`;
 }
 
-/* ==========================================================================
-   VIDEO MODAL (YouTube Player)
-   ========================================================================== */
-function initVideoModal() {
-  const modal = document.getElementById('video-modal');
-  const iframe = document.getElementById('modal-youtube-iframe');
-  const titleEl = document.getElementById('modal-song-title');
-  const artistEl = document.getElementById('modal-song-artist');
-  const closeBtn = document.getElementById('modal-close-btn');
-  const ytLink = document.getElementById('modal-yt-link');
-
-  window.openVideoModal = function(videoId, title, artist) {
-    const cleanTitle = decodeURIComponent(title);
-    const cleanArtist = decodeURIComponent(artist);
-
-    if (iframe) {
-      iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
-    }
-    if (titleEl) titleEl.innerText = cleanTitle;
-    if (artistEl) artistEl.innerText = `Lyrics: Lasitha Jayaneththi Arachchige • Vocals: ${cleanArtist}`;
-    if (ytLink) ytLink.href = `https://www.youtube.com/watch?v=${videoId}`;
-
-    if (modal) {
-      modal.classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
-  };
-
-  window.closeVideoModal = function() {
-    if (iframe) iframe.src = '';
-    if (modal) {
-      modal.classList.remove('open');
-      document.body.style.overflow = '';
-    }
-  };
-
-  if (closeBtn) {
-    closeBtn.addEventListener('click', closeVideoModal);
-  }
-
-  if (modal) {
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeVideoModal();
-    });
-  }
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeVideoModal();
-  });
+/* --------------------------------------------------------- collaborators */
+function Collaborators() {
+  return html`<section className="section collabs" id="collaborations">
+    <div className="container">
+      <${SectionHead}
+        eyebrow="Collaborations — 05"
+        title=${[html`Artists`, html`<em>worked with</em>`]}
+      >
+        <${Reveal} className="collabs__sub" delay=${0.2}>
+          Composers, producers & vocalists who brought Lasitha's lyrics to life.
+        <//>
+      <//>
+      <div className="collab__grid">
+        ${COLLABORATORS.map((c, i) => html`<${motion.a}
+          key=${c.name}
+          href=${c.url}
+          target="_blank"
+          rel="noopener"
+          className="collab-card"
+          data-cursor="Listen"
+          initial=${{ opacity: 0, y: 24 }}
+          whileInView=${{ opacity: 1, y: 0 }}
+          viewport=${{ once: true, margin: "0px 0px -8% 0px" }}
+          transition=${{ duration: 0.8, ease: EASE, delay: i * 0.06 }}
+          whileHover=${{ y: -6 }}
+        >
+          <div className="collab-card__top">
+            <span className="collab-card__avatar" aria-hidden="true">${c.initials}</span>
+            <span className="collab-card__role">${c.role}</span>
+            <span className="collab-card__arrow"><${Icon.arrow} /></span>
+          </div>
+          <div className="collab-card__body">
+            <h3 className="collab-card__name">${c.name}</h3>
+            <p className="collab-card__work">${c.work}</p>
+          </div>
+        <//>`)}
+      </div>
+    </div>
+  </section>`;
 }
 
-/* ==========================================================================
-   LIGHTBOX GALLERY
-   ========================================================================== */
-function initGalleryLightbox() {
-  const lightbox = document.getElementById('gallery-lightbox');
-  const lightboxImg = document.getElementById('lightbox-img');
-  const lightboxCaption = document.getElementById('lightbox-caption');
-  const lightboxClose = document.getElementById('lightbox-close');
-
-  window.openLightbox = function(src, caption) {
-    if (lightboxImg) lightboxImg.src = src;
-    if (lightboxCaption) lightboxCaption.innerText = caption;
-    if (lightbox) {
-      lightbox.classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
+/* -------------------------------------------------------------- services */
+function Services({ onSelect }) {
+  const choose = (type) => {
+    onSelect(type);
+    scrollToId("contact");
   };
 
-  window.closeLightbox = function() {
-    if (lightbox) {
-      lightbox.classList.remove('open');
-      document.body.style.overflow = '';
-    }
-  };
+  return html`<section className="section services" id="services">
+    <div className="container">
+      <${SectionHead}
+        eyebrow="Commissions & Services"
+        title=${[html`Words for`, html`<em>every</em> stage`]}
+      >
+        <${Reveal} className="services__sub" delay=${0.2}>
+          <span className="si">සෑම නිර්මාණයකටම ගැලපෙන ගීත පද රචනා.</span>
+          <span>Available for artists, composers, filmmakers & brands.</span>
+        <//>
+      <//>
 
-  if (lightboxClose) {
-    lightboxClose.addEventListener('click', closeLightbox);
-  }
-
-  if (lightbox) {
-    lightbox.addEventListener('click', (e) => {
-      if (e.target === lightbox) closeLightbox();
-    });
-  }
+      <div className="services__grid">
+        ${SERVICES.map((s, i) => html`<${motion.article}
+          key=${s.title}
+          className="service-card"
+          initial=${{ opacity: 0, y: 28 }}
+          whileInView=${{ opacity: 1, y: 0 }}
+          viewport=${{ once: true, amount: 0.15 }}
+          transition=${{ duration: 0.85, ease: EASE, delay: i * 0.08 }}
+          whileHover=${{ y: -6 }}
+        >
+          <div className="service-card__top">
+            <span className="service-card__num">${String(i + 1).padStart(2, "0")}</span>
+            <span className="service-card__si">${s.si}</span>
+          </div>
+          <h3 className="service-card__title">${s.title}</h3>
+          <p className="service-card__text">${s.text}</p>
+          <div className="service-card__tags">
+            ${s.tags.map((t) => html`<span key=${t} className="service-card__tag">${t}</span>`)}
+          </div>
+          <button
+            type="button"
+            className="service-card__cta"
+            onClick=${() => choose(s.projectType)}
+          >
+            Start this project <${Icon.arrow} />
+          </button>
+        <//>`)}
+      </div>
+    </div>
+  </section>`;
 }
 
-/* ==========================================================================
-   WEB AUDIO API - AMBIENT STUDIO SYNTHESIZER
-   ========================================================================== */
-function initAmbientAudio() {
-  const toggleBtn = document.getElementById('ambient-toggle-btn');
-  const statusText = document.getElementById('ambient-status');
-  const bars = document.querySelectorAll('.ambient-bar .equalizer-bar');
+/* --------------------------------------------------------------- contact */
+const PROJECT_TYPES = [
+  "Song lyrics",
+  "Album / EP",
+  "Film / Teledrama",
+  "Ad jingle",
+  "Devotional",
+  "Other",
+];
 
-  let audioCtx = null;
-  let isPlaying = false;
-  let timerId = null;
+function Contact({ projectType, setProjectType }) {
+  const [sent, setSent] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  // Calm resonant chords in acoustic resonance
-  const chords = [
-    [146.83, 220.00, 261.63, 349.23], // Dm7
-    [174.61, 220.00, 261.63, 329.63], // Fmaj7
-    [116.54, 174.61, 233.08, 293.66], // Bbmaj7
-    [110.00, 164.81, 220.00, 261.63]  // Am7
-  ];
-  let chordIndex = 0;
-
-  function playChord() {
-    if (!isPlaying || !audioCtx) return;
-    const now = audioCtx.currentTime;
-    const chord = chords[chordIndex];
-    chordIndex = (chordIndex + 1) % chords.length;
-
-    chord.forEach(freq => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.025, now + 1.2);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 5.5);
-
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-
-      osc.start(now);
-      osc.stop(now + 6);
-    });
-
-    timerId = setTimeout(playChord, 4500);
-  }
-
-  if (toggleBtn) {
-    toggleBtn.addEventListener('click', () => {
-      if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContextClass();
-      }
-
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-
-      isPlaying = !isPlaying;
-
-      if (isPlaying) {
-        if (statusText) statusText.innerText = 'Studio Ambient: Playing';
-        bars.forEach(b => b.style.animationPlayState = 'running');
-        playChord();
-      } else {
-        if (statusText) statusText.innerText = 'Studio Ambient: Paused';
-        bars.forEach(b => b.style.animationPlayState = 'paused');
-        if (timerId) clearTimeout(timerId);
-      }
-    });
-  }
-}
-
-/* ==========================================================================
-   MOBILE NAVIGATION & SMOOTH SCROLL
-   ========================================================================== */
-function initNavigation() {
-  const mobileToggle = document.getElementById('mobile-menu-toggle');
-  const mobileMenu = document.getElementById('mobile-menu');
-  const navLinks = document.querySelectorAll('.nav-link');
-  const navbar = document.getElementById('main-navbar');
-
-  if (mobileToggle && mobileMenu) {
-    mobileToggle.addEventListener('click', () => {
-      mobileMenu.classList.toggle('hidden');
-    });
-
-    navLinks.forEach(link => {
-      link.addEventListener('click', () => {
-        mobileMenu.classList.add('hidden');
-      });
-    });
-  }
-
-  // Navbar glass background intensity on scroll
-  window.addEventListener('scroll', () => {
-    if (!navbar) return;
-    if (window.scrollY > 40) {
-      navbar.classList.add('bg-black/90', 'backdrop-blur-xl', 'border-b', 'border-white/10');
-      navbar.classList.remove('bg-transparent');
-    } else {
-      navbar.classList.remove('bg-black/90', 'backdrop-blur-xl', 'border-b', 'border-white/10');
-      navbar.classList.add('bg-transparent');
-    }
-  });
-}
-
-/* ==========================================================================
-   CONTACT FORM / WHATSAPP BOOKING
-   ========================================================================== */
-function initContactForm() {
-  const form = document.getElementById('booking-form');
-  if (!form) return;
-
-  form.addEventListener('submit', (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    const name = document.getElementById('contact-name')?.value || '';
-    const email = document.getElementById('contact-email')?.value || '';
-    const phone = document.getElementById('contact-phone')?.value || '';
-    const projectType = document.getElementById('contact-type')?.value || 'Song Lyrics Writing';
-    const message = document.getElementById('contact-message')?.value || '';
+    const f = new FormData(e.currentTarget);
+    const subject = `${projectType} enquiry — ${f.get("name")}`;
+    const body = `Name: ${f.get("name")}\nEmail: ${f.get("email")}\nProject: ${projectType}\n\n${f.get("message")}`;
+    window.location.href = `mailto:${LINKS.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setSent(true);
+  };
 
-    const text = `Hello Lasitha Jayaneththi Arachchige, I would like to inquire about lyrics songwriting:%0A%0A` +
-      `*Name:* ${encodeURIComponent(name)}%0A` +
-      `*Email:* ${encodeURIComponent(email)}%0A` +
-      `*Phone:* ${encodeURIComponent(phone)}%0A` +
-      `*Project:* ${encodeURIComponent(projectType)}%0A` +
-      `*Message:* ${encodeURIComponent(message)}`;
+  const copyEmail = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(LINKS.email).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2400);
+      });
+    }
+  };
 
-    // Open WhatsApp
-    window.open(`https://wa.me/94770000000?text=${text}`, '_blank');
-  });
+  const socials = [
+    { href: LINKS.youtube, icon: Icon.youtube, label: "YouTube", handle: "@Lasitha_Jayaneththi_Arachchige" },
+    { href: LINKS.spotify, icon: Icon.spotify, label: "Spotify", handle: "Artist Profile" },
+    { href: LINKS.facebook, icon: Icon.facebook, label: "Facebook", handle: "Official Page" },
+    { href: LINKS.instagram, icon: Icon.instagram, label: "Instagram", handle: "@lasitha_jayaneththi_arachchige" },
+  ].filter((s) => s.href);
+
+  return html`<section className="section contact" id="contact">
+    <div className="container">
+      <div className="contact__head">
+        <div>
+          <${Reveal} as="span" className="eyebrow" y=${16}>Contact — 06<//>
+          <${Lines} as="h2" className="contact__title" lines=${[html`Let's write <em>your next</em> song.`]} />
+          <${Reveal} as="p" className="contact__si" delay=${0.15}>
+            ඔබේ ඊළඟ ගීතය අපි එකට ලියමු. Tell us about your melody, story, or project.
+          <//>
+        </div>
+        <${Reveal} className="contact__status" delay=${0.2}>
+          <span className="contact__dot" />
+          Open for lyric commissions & collaborations
+        <//>
+      </div>
+
+      <div className="contact__grid">
+        <${Reveal} className="contact__card">
+          <form className="cform" onSubmit=${submit}>
+            <div className="cform__group">
+              <span className="cform__label">What are we creating?</span>
+              <div className="cform__pills" role="group" aria-label="Project type">
+                ${PROJECT_TYPES.map((t) => html`<button
+                  key=${t}
+                  type="button"
+                  className=${"cform__pill" + (projectType === t ? " is-active" : "")}
+                  onClick=${() => setProjectType(t)}
+                >${t}</button>`)}
+              </div>
+            </div>
+
+            <div className="cform__row">
+              <div className="cform__group">
+                <label className="cform__label" htmlFor="name">Your name</label>
+                <input className="cform__input" id="name" name="name" type="text" placeholder="e.g. Kasun Perera" required autoComplete="name" />
+              </div>
+              <div className="cform__group">
+                <label className="cform__label" htmlFor="email">Email address</label>
+                <input className="cform__input" id="email" name="email" type="email" placeholder="you@example.com" required autoComplete="email" />
+              </div>
+            </div>
+
+            <div className="cform__group">
+              <label className="cform__label" htmlFor="message">About the song</label>
+              <textarea className="cform__input cform__textarea" id="message" name="message" rows="4" placeholder="Share the mood, melody status, vocalist, or timeline..." required />
+            </div>
+
+            <div className="cform__actions">
+              <button type="submit" className="btn btn--solid" data-cursor="Send">Send enquiry <${Icon.arrow} /></button>
+              <span className="cform__hint">Opens your email app with your message ready.</span>
+            </div>
+
+            <${AnimatePresence}>
+              ${sent && html`<${motion.div} className="cform__toast" initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }}>
+                <${Icon.check} /> Your email app should open now. You can also copy the email address on the right.
+              <//>`}
+            <//>
+          </form>
+        <//>
+
+        <div className="contact__side">
+          <${Reveal} className="contact__box" delay=${0.1}>
+            <span className="cbox__label">Direct Email</span>
+            <a className="cbox__email" href=${"mailto:" + LINKS.email}>${LINKS.email}</a>
+            <div className="cbox__row">
+              <button type="button" className="cbox__copy" onClick=${copyEmail}>
+                ${copied ? html`<${Icon.check} /> Copied` : html`<${Icon.copy} /> Copy email`}
+              </button>
+              <span className="cbox__loc">Based in Sri Lanka · Worldwide</span>
+            </div>
+            ${LINKS.phone && html`<a className="cbox__phone" href=${"tel:" + LINKS.phone.replace(/\s/g, "")}>${LINKS.phone}</a>`}
+          <//>
+
+          <${Reveal} className="contact__box" delay=${0.18}>
+            <span className="cbox__label">Official Channels</span>
+            <div className="csocials">
+              ${socials.map((s) => html`<a key=${s.label} className="csocial" href=${s.href} target="_blank" rel="noopener">
+                <span className="csocial__icon"><${s.icon} /></span>
+                <span className="csocial__meta">
+                  <strong>${s.label}</strong>
+                  <small>${s.handle}</small>
+                </span>
+                <span className="csocial__arrow"><${Icon.arrow} /></span>
+              </a>`)}
+            </div>
+          <//>
+        </div>
+      </div>
+    </div>
+  </section>`;
 }
+
+/* ---------------------------------------------------------------- footer */
+function Footer() {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
+  const x = useTransform(scrollYProgress, [0, 1], ["-12%", "0%"]);
+  const go = (id) => (e) => { e.preventDefault(); scrollToId(id); };
+  return html`<footer className="footer" ref=${ref}>
+    <div className="container">
+      <div className="footer__top">
+        <div className="footer__brand">
+          <p className="footer__tag footer__tag--si">“${THEME.si}”</p>
+          <p className="footer__tag-en">${THEME.en}</p>
+        </div>
+        <div className="footer__col">
+          <h4>Navigate</h4>
+          <ul>${NAV.map((l) => html`<li key=${l.id}><a href=${"#" + l.id} onClick=${go(l.id)}>${l.label}</a></li>`)}</ul>
+        </div>
+        <div className="footer__col">
+          <h4>Listen</h4>
+          <ul>
+            <li><a href=${LINKS.spotify} target="_blank" rel="noopener">Spotify</a></li>
+            <li><a href=${LINKS.youtube} target="_blank" rel="noopener">YouTube</a></li>
+            <li><a href=${LINKS.appleMusic} target="_blank" rel="noopener">Apple Music</a></li>
+            <li><a href=${LINKS.facebook} target="_blank" rel="noopener">Facebook</a></li>
+            <li><a href=${LINKS.instagram} target="_blank" rel="noopener">Instagram</a></li>
+            <li><a href=${LINKS.imdb} target="_blank" rel="noopener">IMDb</a></li>
+            <li><a href=${"mailto:" + LINKS.email}>Email</a></li>
+          </ul>
+        </div>
+      </div>
+      <${motion.div} className="footer__giant" style=${{ x }} aria-hidden="true">Lasitha Jayaneththi<//>
+      <div className="footer__bottom">
+        <span>© ${new Date().getFullYear()} Lasitha Jayaneththi Arachchige. All rights reserved.</span>
+        <span className="si">ගීත පද රචක · Sri Lanka</span>
+        <a href="#top" className="to-top" onClick=${go("top")}>Back to top <${Icon.up} /></a>
+      </div>
+    </div>
+  </footer>`;
+}
+
+/* ------------------------------------------------------------------- app */
+function App() {
+  const [loading, setLoading] = useState(true);
+  const [projectType, setProjectType] = useState(PROJECT_TYPES[0]);
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+
+  useEffect(() => {
+    document.body.classList.toggle("is-loading", loading);
+    if (!loading) startLenis();
+  }, [loading]);
+
+  return html`
+    <div className="grain" aria-hidden="true" />
+    ${FINE_POINTER && html`<${Cursor} />`}
+    <${motion.div} className="progress" style=${{ scaleX: progress }} />
+    <${AnimatePresence}>${loading && html`<${Preloader} key="pre" onDone=${() => setLoading(false)} />`}<//>
+    <${Nav} ready=${!loading} />
+    <main>
+      <${Hero} ready=${!loading} />
+      <${Marquee} items=${MARQUEE} />
+      <${Award} />
+      <${About} />
+      <${Works} />
+      <${Manifesto} />
+      <${Process} />
+      <${Studio} />
+      <${Listen} />
+      <${Collaborators} />
+      <${Services} onSelect=${setProjectType} />
+      <${Contact} projectType=${projectType} setProjectType=${setProjectType} />
+    </main>
+    <${Footer} />
+  `;
+}
+
+createRoot(document.getElementById("root")).render(html`<${App} />`);
