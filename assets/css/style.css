@@ -130,7 +130,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   line-height: 0.95;
   letter-spacing: -0.02em;
 }
-.section-title em { font-style: italic; color: var(--ash); }
+.section-title em { font-style: italic; color: #b9bec7; }
 .section-num {
   font-family: var(--serif);
   font-style: italic;
@@ -686,22 +686,27 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* ---------- Works ---------- */
 .works { background: var(--ink); }
-.works__filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.works__filters { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .chip {
   position: relative;
-  padding: 0.6rem 1.15rem;
-  border: 1px solid var(--line-2);
+  padding: 0.65rem 1.25rem;
+  border: 1px solid rgba(243, 242, 238, 0.24);
   border-radius: 999px;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.18em;
+  background: rgba(15, 30, 51, 0.45);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ash);
-  transition: color 0.4s var(--ease), border-color 0.4s var(--ease);
+  color: var(--paper);
+  overflow: hidden;
+  transition: color 0.35s var(--ease), border-color 0.35s var(--ease), background 0.35s var(--ease);
 }
-.chip:hover { color: var(--white); border-color: var(--ash); }
-.chip.is-active { color: var(--black); border-color: var(--white); }
-.chip__bg { position: absolute; inset: 0; border-radius: inherit; background: var(--white); z-index: 0; }
-.chip span { position: relative; z-index: 1; }
+.chip:hover { color: var(--white); border-color: rgba(243, 242, 238, 0.55); background: rgba(23, 48, 79, 0.7); }
+.chip.is-active { color: var(--black); border-color: var(--white); background: var(--white); }
+.chip__bg { position: absolute; inset: 0; border-radius: inherit; background: var(--white); z-index: 0; pointer-events: none; }
+.chip__label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.45rem; }
+.chip__count { font-size: 0.7rem; opacity: 0.65; font-weight: 400; letter-spacing: 0; }
+.chip.is-active .chip__count { opacity: 0.75; }
 
 .works__list { list-style: none; border-top: 1px solid var(--line); }
 .work {
@@ -1427,8 +1432,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .stat__label { letter-spacing: 0.14em; font-size: 0.68rem; }
 
   /* Works */
-  .works__filters { gap: 0.45rem; }
-  .chip { padding: 0.5rem 0.95rem; font-size: 0.68rem; letter-spacing: 0.14em; }
+  .works__filters { gap: 0.5rem; }
+  .chip { padding: 0.55rem 1rem; font-size: 0.74rem; letter-spacing: 0.12em; }
   .work__link { grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.85rem; padding: 1.2rem 0; }
   .work__title { font-size: clamp(1.35rem, 5.5vw, 1.95rem); line-height: 1.18; overflow-wrap: break-word; }
   .work__title-si { font-size: 0.85rem; line-height: 1.5; }

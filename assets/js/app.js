@@ -507,11 +507,14 @@ function Works() {
   return html`<section className="section works" id="works">
     <div className="container">
       <${SectionHead} eyebrow="Selected Works — 02" title=${[html`Songs`, html`<em>written</em>`]}>
-        <${Reveal} className="works__filters" delay=${0.2}>
-          ${FILTERS.map((f) => html`<button key=${f} className=${"chip" + (filter === f ? " is-active" : "")} onClick=${() => setFilter(f)}>
-            ${filter === f && html`<${motion.span} layoutId="chipbg" className="chip__bg" transition=${{ type: "spring", stiffness: 380, damping: 32 }} />`}
-            <span>${f}</span>
-          </button>`)}
+        <${Reveal} className="works__filters" delay=${0.15}>
+          ${FILTERS.map((f) => {
+            const count = f === "All" ? SONGS.length : SONGS.filter((s) => s.tag === f).length;
+            return html`<button key=${f} type="button" className=${"chip" + (filter === f ? " is-active" : "")} onClick=${() => setFilter(f)}>
+              ${filter === f && html`<${motion.div} layoutId="chipbg" className="chip__bg" transition=${{ type: "spring", stiffness: 380, damping: 32 }} />`}
+              <span className="chip__label">${f} <small className="chip__count">${count}</small></span>
+            </button>`;
+          })}
         <//>
       <//>
 
