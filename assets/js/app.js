@@ -20,7 +20,7 @@ import {
 import htm from "htm";
 import Lenis from "lenis";
 import {
-  LINKS, SONGS, FILTERS, MARQUEE, STATS, COLLABORATORS, PROCESS, SERVICES, THEME, AWARD,
+  LINKS, SONGS, FILTERS, MARQUEE, STATS, COLLABORATORS, PROCESS, SERVICES, THEME, AWARD, AWARDS,
 } from "./data.js";
 
 const html = htm.bind(React.createElement);
@@ -62,6 +62,9 @@ const Icon = {
   mail: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></svg>`,
   copy: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>`,
   check: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>`,
+  search: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>`,
+  close: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>`,
+  trophy: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" /></svg>`,
   facebook: () => html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.3v3.2h2.8V22h3.4z" /></svg>`,
   instagram: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" /></svg>`,
   listen: () => html`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"><path d="M4 24h4M12 16v16M18 10v28M24 18v12M30 6v36M36 14v20M42 22v4" /></svg>`,
@@ -201,10 +204,11 @@ function Cursor() {
 
 /* ------------------------------------------------------------------- nav */
 const NAV = [
-  { id: "about", label: "About", n: "01" },
-  { id: "works", label: "Works", n: "02" },
-  { id: "process", label: "Craft", n: "03" },
-  { id: "listen", label: "Listen", n: "04" },
+  { id: "awards", label: "Awards", n: "01" },
+  { id: "about", label: "About", n: "02" },
+  { id: "works", label: "Works", n: "03" },
+  { id: "process", label: "Craft", n: "04" },
+  { id: "listen", label: "Listen", n: "05" },
   { id: "contact", label: "Contact", n: "06" },
 ];
 
@@ -330,8 +334,8 @@ function Hero({ ready }) {
         <div className="hero__top">
           <${motion.span} className="eyebrow" ...${fadeIn(0.5)}>Sinhala Song Lyricist<//>
           <${motion.span} className="hero__si" ...${fadeIn(0.65)}>ගීත පද රචක<//>
-          <${motion.a} href="#award" className="hero__award" onClick=${(e) => { e.preventDefault(); scrollToId("award"); }} ...${fadeIn(0.8)}>
-            <${Icon.star} /> ${AWARD.title} · ${AWARD.event} ${AWARD.year}
+          <${motion.a} href="#awards" className="hero__award" onClick=${(e) => { e.preventDefault(); scrollToId("awards"); }} ...${fadeIn(0.8)}>
+            <${Icon.star} /> ${AWARD.title} · ${AWARD.year}
           <//>
         </div>
 
@@ -389,24 +393,89 @@ function Marquee({ items, base = -2.2 }) {
   </div>`;
 }
 
-/* ----------------------------------------------------------------- award */
+/* ---------------------------------------------------------------- awards */
 function Award() {
-  return html`<section className="award" id="award">
+  const [lightbox, setLightbox] = useState(null);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const onKey = (e) => { if (e.key === "Escape") setLightbox(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightbox]);
+
+  return html`<section className="section awards" id="awards">
     <div className="container">
-      <${Reveal} className="award__card">
-        <div className="award__left">
-          <span className="eyebrow">Recognition · ${AWARD.year}</span>
-          <h2 className="award__title">
-            ${AWARD.title}
-            <span className="award__si">${AWARD.si}</span>
-          </h2>
-        </div>
-        <div className="award__right">
-          <div className="award__event">${AWARD.event}</div>
-          <div className="award__year">${AWARD.year}</div>
-        </div>
+      <${SectionHead}
+        eyebrow="Awards & Honours — 2026"
+        title=${[html`Honours`, html`<em>& recognition</em>`]}
+      >
+        <${Reveal} className="awards__sub" delay=${0.15}>
+          <span className="si">වසරේ හොඳම ගීත රචකයා ලෙස පිදුම් ලැබූ සම්මාන</span>
+          <span>Two major national & international honours celebrating Sinhala songwriting in 2026.</span>
+        <//>
       <//>
+
+      <div className="awards__grid">
+        ${AWARDS.map((a, idx) => html`<${Reveal} className="award-card" key=${a.id} delay=${idx * 0.1}>
+          <div className="award-card__head">
+            <div className="award-card__badge">
+              <${Icon.trophy} /> ${a.event} · ${a.year}
+            </div>
+            <span className="award-card__num">${String(idx + 1).padStart(2, "0")}</span>
+          </div>
+
+          <h3 className="award-card__title">${a.title}</h3>
+          <p className="award-card__si">${a.si}</p>
+          <p className="award-card__summary">${a.summary}</p>
+
+          <div className="award-card__meta">
+            <span>${a.date}</span>
+            <span>${a.venue}</span>
+          </div>
+
+          <div className="award-gallery">
+            ${a.photos.map((p, k) => html`<button
+              key=${p.src}
+              type="button"
+              className=${"award-photo" + (k === 0 ? " award-photo--main" : "")}
+              onClick=${() => setLightbox(p)}
+              data-cursor="View"
+              aria-label=${"View " + p.caption}
+            >
+              <img src=${p.src} alt=${p.caption} loading="lazy" />
+              <span className="award-photo__label">${p.label}</span>
+            </button>`)}
+          </div>
+        <//>`)}
+      </div>
     </div>
+
+    <${AnimatePresence}>
+      ${lightbox && html`<${motion.div}
+        key="lb"
+        className="lightbox"
+        initial=${{ opacity: 0 }}
+        animate=${{ opacity: 1 }}
+        exit=${{ opacity: 0 }}
+        onClick=${() => setLightbox(null)}
+      >
+        <button type="button" className="lightbox__close" onClick=${() => setLightbox(null)} aria-label="Close">
+          <${Icon.close} />
+        </button>
+        <${motion.figure}
+          className="lightbox__fig"
+          initial=${{ scale: 0.94, opacity: 0 }}
+          animate=${{ scale: 1, opacity: 1 }}
+          exit=${{ scale: 0.94, opacity: 0 }}
+          transition=${{ duration: 0.35, ease: EASE }}
+          onClick=${(e) => e.stopPropagation()}
+        >
+          <img src=${lightbox.src} alt=${lightbox.caption} />
+          <figcaption>${lightbox.caption}</figcaption>
+        <//>
+      <//>`}
+    <//>
   </section>`;
 }
 
@@ -441,7 +510,7 @@ function About() {
           />
           <div className="about__body">
             <${Reveal}>
-              <p>Lasitha Jayaneththi Arachchige is an award-winning Sri Lankan lyricist, writer and music artist — named <strong>Best Lyricist of the Year</strong> at the Iconic Awards 2026. His words live inside some of today's most-loved Sinhala songs, from Trip Eka Pandarin and Aaley Mal to Kiri Kiri Bola and Ko Mage Napura.</p>
+              <p>Lasitha Jayaneththi Arachchige is an award-winning Sri Lankan lyricist, writer and music artist — honoured as <strong>The Best Lyricist of the Year</strong> at Iconic Awards Sri Lanka 2026 and <strong>Best Songwriter of the Year</strong> at Asia Popular Grand Awards 2026. His catalogue spans over 120 Sinhala songs, from Ale Mal and Rangana to Raagi Raagi and Trip Eka Pandarin.</p>
             <//>
             <${Reveal} delay=${0.12}>
               <p>Working with composers such as Dilshan L Silva and voices like Kanchana Anuradhi, Dimanka Wellalage, Hana Safa and Dinuli Damsandi, his writing moves between love ballads, playful pop, festive songs and devotional verse. He has also contributed to the music of the film Kambili (2024).</p>
@@ -466,34 +535,28 @@ function About() {
 }
 
 /* ----------------------------------------------------------------- works */
-const WorkRow = React.forwardRef(function WorkRow({ song, index, onEnter }, ref) {
-  return html`<${motion.li}
-    ref=${ref}
-    layout
-    className="work"
-    initial=${{ opacity: 0, y: 30 }}
-    animate=${{ opacity: 1, y: 0 }}
-    exit=${{ opacity: 0, y: -10, transition: { duration: 0.25 } }}
-    transition=${{ duration: 0.7, ease: EASE, delay: Math.min(index, 8) * 0.04, layout: { duration: 0.6, ease: EASE } }}
-  >
+function WorkRow({ song, onEnter }) {
+  return html`<li className="work">
     <${motion.div} initial="rest" animate="rest" whileHover="hover" onMouseEnter=${() => onEnter(song)} data-cursor="Listen">
-      <${motion.div} className="work__fill" variants=${{ rest: { scaleY: 0 }, hover: { scaleY: 1 } }} transition=${{ duration: 0.55, ease: EASE }} />
+      <${motion.div} className="work__fill" variants=${{ rest: { scaleY: 0 }, hover: { scaleY: 1 } }} transition=${{ duration: 0.45, ease: EASE }} />
       <a className="work__link" href=${song.url} target="_blank" rel="noopener">
-        <span className="work__idx">${String(index + 1).padStart(2, "0")}</span>
-        <${motion.span} className="work__title" variants=${{ rest: { x: 0 }, hover: { x: 14 } }} transition=${{ duration: 0.55, ease: EASE }}>
+        <span className="work__idx">${String(song.num).padStart(2, "0")}</span>
+        <${motion.span} className="work__title" variants=${{ rest: { x: 0 }, hover: { x: 12 } }} transition=${{ duration: 0.45, ease: EASE }}>
           ${song.title}
-          ${song.si && html`<span className="work__title-si">${song.si}</span>`}
+          <span className="work__title-artist">${song.artist}</span>
         <//>
-        <span className="work__artist"><small>${song.label || "Voice"}</small>${song.artist}</span>
+        <span className="work__artist"><small>Voice</small>${song.artist}</span>
         <span className="work__tag">${song.tag}</span>
         <span className="work__arrow"><${Icon.arrow} /></span>
       </a>
     <//>
-  <//>`;
-});
+  </li>`;
+}
 
 function Works() {
   const [filter, setFilter] = useState("All");
+  const [query, setQuery] = useState("");
+  const [visible, setVisible] = useState(15);
   const [active, setActive] = useState(null);
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -501,33 +564,70 @@ function Works() {
   const y = useSpring(my, { stiffness: 220, damping: 26 });
   const rotate = useTransform(useVelocity(x), [-1500, 1500], [-10, 10], { clamp: true });
 
-  const list = filter === "All" ? SONGS : SONGS.filter((s) => s.tag === filter);
+  const q = query.trim().toLowerCase();
+  const filtered = SONGS.filter((s) => {
+    const matchTag = filter === "All" || s.tag === filter;
+    const matchQuery = !q || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q);
+    return matchTag && matchQuery;
+  });
+  const shown = q ? filtered : filtered.slice(0, visible);
+  const remaining = filtered.length - shown.length;
+
+  const onSelectFilter = (f) => { setFilter(f); setVisible(15); };
   const onMove = (e) => { mx.set(e.clientX + 30); my.set(e.clientY - 100); };
 
   return html`<section className="section works" id="works">
     <div className="container">
-      <${SectionHead} eyebrow="Selected Works — 02" title=${[html`Songs`, html`<em>written</em>`]}>
-        <${Reveal} className="works__filters" delay=${0.15}>
-          ${FILTERS.map((f) => {
-            const count = f === "All" ? SONGS.length : SONGS.filter((s) => s.tag === f).length;
-            return html`<button key=${f} type="button" className=${"chip" + (filter === f ? " is-active" : "")} onClick=${() => setFilter(f)}>
-              ${filter === f && html`<${motion.div} layoutId="chipbg" className="chip__bg" transition=${{ type: "spring", stiffness: 380, damping: 32 }} />`}
-              <span className="chip__label">${f} <small className="chip__count">${count}</small></span>
-            </button>`;
-          })}
+      <${SectionHead} eyebrow="Discography · ${SONGS.length} Songs" title=${[html`Songs`, html`<em>written</em>`]}>
+        <${Reveal} className="works__controls" delay=${0.15}>
+          <div className="works__search">
+            <${Icon.search} />
+            <input
+              type="search"
+              value=${query}
+              onInput=${(e) => setQuery(e.target.value)}
+              placeholder="Search song or artist..."
+              aria-label="Search song or artist"
+            />
+            ${query && html`<button type="button" className="works__clear" onClick=${() => setQuery("")} aria-label="Clear search"><${Icon.close} /></button>`}
+          </div>
+          <div className="works__filters">
+            ${FILTERS.map((f) => {
+              const count = f === "All" ? SONGS.length : SONGS.filter((s) => s.tag === f).length;
+              return html`<button key=${f} type="button" className=${"chip" + (filter === f ? " is-active" : "")} onClick=${() => onSelectFilter(f)}>
+                ${filter === f && html`<${motion.div} layoutId="chipbg" className="chip__bg" transition=${{ type: "spring", stiffness: 380, damping: 32 }} />`}
+                <span className="chip__label">${f} <small className="chip__count">${count}</small></span>
+              </button>`;
+            })}
+          </div>
         <//>
       <//>
 
       <ul className="works__list" onMouseMove=${onMove} onMouseLeave=${() => setActive(null)}>
-        <${AnimatePresence} mode="popLayout" initial=${false}>
-          ${list.map((s, i) => html`<${WorkRow} key=${s.id} song=${s} index=${i} onEnter=${setActive} />`)}
-        <//>
+        ${shown.length > 0
+          ? shown.map((s) => html`<${WorkRow} key=${s.id} song=${s} onEnter=${setActive} />`)
+          : html`<li className="works__empty">No songs found for “${query}”.</li>`}
       </ul>
 
-      <${Reveal} className="works__foot">
-        <span>A selection from a growing catalogue of Sinhala songs.</span>
-        <a className="btn" href=${LINKS.youtube} target="_blank" rel="noopener">Full catalogue on YouTube <${Icon.arrow} /></a>
-      <//>
+      <div className="works__foot">
+        <div className="works__more">
+          ${remaining > 0 && html`
+            <button type="button" className="btn btn--solid" onClick=${() => setVisible((v) => v + 25)}>
+              Load more (${Math.min(25, remaining)})
+            </button>
+            <button type="button" className="btn" onClick=${() => setVisible(filtered.length)}>
+              Show all ${filtered.length} songs
+            </button>
+          `}
+          ${remaining <= 0 && filtered.length > 15 && !q && html`
+            <button type="button" className="btn" onClick=${() => { setVisible(15); scrollToId("works"); }}>
+              Show less
+            </button>
+          `}
+        </div>
+        <span className="works__count">Showing ${shown.length} of ${filtered.length} songs</span>
+        <a className="btn" href=${LINKS.youtube} target="_blank" rel="noopener">Listen on YouTube <${Icon.arrow} /></a>
+      </div>
     </div>
 
     ${FINE_POINTER && html`<${AnimatePresence}>
@@ -543,14 +643,14 @@ function Works() {
         ${PHOTOS.map((p, i) => html`<${motion.img} key=${p} src=${p} alt="" style=${{ position: "absolute", inset: 0 }}
           animate=${{ opacity: active.id % 3 === i ? 1 : 0, scale: active.id % 3 === i ? 1 : 1.15 }}
           transition=${{ duration: 0.5, ease: EASE }} />`)}
-        <div className="works__preview-label">${active.artist === "Single" ? active.tag : active.artist}</div>
+        <div className="works__preview-label">${active.artist}</div>
       <//>`}
     <//>`}
   </section>`;
 }
 
 /* ------------------------------------------------------------- manifesto */
-const MANIFESTO_SI = "Lyrics කියන්නේ වචන නෙමෙයි *හැගීම්* *වලට*";
+const MANIFESTO_SI = "Lyrics කියන්නේ වචන නෙමෙයි *හැගීම්වලට*";
 
 function Word({ word, progress, range }) {
   const opacity = useTransform(progress, range, [0.12, 1]);
@@ -900,11 +1000,8 @@ function Contact({ projectType, setProjectType }) {
 
 /* ---------------------------------------------------------------- footer */
 function Footer() {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
-  const x = useTransform(scrollYProgress, [0, 1], ["-12%", "0%"]);
   const go = (id) => (e) => { e.preventDefault(); scrollToId(id); };
-  return html`<footer className="footer" ref=${ref}>
+  return html`<footer className="footer">
     <div className="container">
       <div className="footer__top">
         <div className="footer__brand">
@@ -928,7 +1025,9 @@ function Footer() {
           </ul>
         </div>
       </div>
-      <${motion.div} className="footer__giant" style=${{ x }} aria-hidden="true">Lasitha Jayaneththi<//>
+      <${Reveal} className="footer__giant" y=${24} aria-hidden="true">
+        Lasitha <em>Jayaneththi</em>
+      <//>
       <div className="footer__bottom">
         <span>© ${new Date().getFullYear()} Lasitha Jayaneththi Arachchige. All rights reserved.</span>
         <span className="si">ගීත පද රචක · Sri Lanka</span>
